@@ -1,0 +1,42 @@
+{
+  // Needs the CodeLLDB extension (vadimcn.vscode-lldb). Each config builds
+  // through cargo first, so F5 always debugs the current code.
+  // For ONE test, use rust-analyzer's "Debug" link above any #[tokio::test].
+  "version": "0.2.0",
+  "configurations": [
+    {
+      // Migrations run on startup, against ./data/prophecy.db.
+      "name": "Server",
+      "type": "lldb",
+      "request": "launch",
+      "cargo": {
+        "args": ["build", "--bin=prophecy-companion-server"],
+        "filter": { "kind": "bin" }
+      },
+      "cwd": "${workspaceFolder}",
+      "env": { "PCS_LOG_LEVEL": "DEBUG" }
+    },
+    {
+      // Open tests/ws.rs, tests/campaigns.rs or tests/db.rs, then F5.
+      "name": "Tests: current file",
+      "type": "lldb",
+      "request": "launch",
+      "cargo": {
+        "args": ["test", "--no-run", "--test=${fileBasenameNoExtension}"],
+        "filter": { "kind": "test" }
+      },
+      "cwd": "${workspaceFolder}"
+    },
+    {
+      // The #[cfg(test)] unit tests inside src/.
+      "name": "Tests: unit (src)",
+      "type": "lldb",
+      "request": "launch",
+      "cargo": {
+        "args": ["test", "--no-run", "--lib"],
+        "filter": { "kind": "lib" }
+      },
+      "cwd": "${workspaceFolder}"
+    }
+  ]
+}

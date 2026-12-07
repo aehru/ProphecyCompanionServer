@@ -17,32 +17,28 @@ concurrency:
 permissions:
   contents: read
 
+env:
+  CARGO_TERM_COLOR: always
+
 jobs:
   check:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install uv
-        uses: astral-sh/setup-uv@v5
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
         with:
-          enable-cache: true
-          cache-dependency-glob: uv.lock
+          components: rustfmt, clippy
 
-      # requires-python is >=3.14; uv fetches the interpreter itself.
-      - name: Install dependencies
-        run: uv sync --frozen
+      # Caches ~/.cargo and target/ keyed on Cargo.lock.
+      - uses: Swatinem/rust-cache@v2
 
-      # Same three gates as local dev, in the same order (see pyproject.toml:
-      # ruff checks annotations EXIST, mypy checks they're true).
-      - name: ruff format
-        run: uv run ruff format --check .
+      - name: cargo fmt
+        run: cargo fmt --check
 
-      - name: ruff lint
-        run: uv run ruff check .
+      - name: cargo clippy
+        run: cargo clippy --all-targets --locked -- -D warnings
 
-      - name: mypy
-        run: uv run mypy
-
-      - name: pytest
-        run: uv run pytest -q
+      - name: cargo test
+        run: cargo test --locked

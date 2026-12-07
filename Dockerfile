@@ -1,30 +1,31 @@
-FROM python:3.14-slim
-
-# uv for dependency install.
-COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /bin/
-
-WORKDIR /app
-ENV UV_COMPILE_BYTECODE=1 \
-    UV_LINK_MODE=copy
-
-# Install deps first (cached) from the lockfile.
-COPY pyproject.toml uv.lock ./
-RUN uv sync --frozen --no-dev --no-install-project
-
-COPY app ./app
+# Build stage: compile the release binary. SQLite is bundled into it and the
+# migrations are embedded, so the runtime image needs nothing else.
+FROM rust:1-bookworm AS build
+WORKDIR /src
+COPY Cargo.toml Cargo.lock ./
+COPY src ./src
+COPY build.rs ./
 COPY migrations ./migrations
-COPY alembic.ini ./
+RUN cargo build --release --locked \
+    && mkdir /empty-data
+
+# Runtime: distroless (glibc + libgcc, no shell, no package manager). Debian 12
+# matches the bookworm build stage's glibc.
+FROM gcr.io/distroless/cc-debian12
+COPY --from=build /src/target/release/prophecy-companion-server /usr/local/bin/prophecy-companion-server
 
 # SQLite lives on a mounted volume so data survives container replacement.
-ENV PCS_DATABASE_URL=sqlite+aiosqlite:////data/prophecy.db
-RUN useradd -m appuser && mkdir -p /data && chown appuser /data
-USER appuser
+# UID 1000 is the user the old Python image ran as: existing `pcs-data`
+# volumes are owned by it, so an upgrade can still write to them.
+COPY --from=build --chown=1000:1000 /empty-data /data
+ENV PCS_DATABASE_URL=/data/prophecy.db
+USER 1000:1000
 VOLUME /data
 EXPOSE 8000
 
-# Slim image has no curl; probe /healthz with stdlib urllib instead.
+# No curl in a distroless image: the binary probes /healthz itself.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
-  CMD ["uv", "run", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=3).status == 200 else 1)"]
+  CMD ["/usr/local/bin/prophecy-companion-server", "--healthcheck"]
 
-# Apply migrations, then serve.
-CMD ["sh", "-c", "uv run alembic upgrade head && uv run uvicorn app.main:app --host 0.0.0.0 --port 8000"]
+# Runs its migrations on startup, then serves on PCS_HOST:PCS_PORT.
+ENTRYPOINT ["/usr/local/bin/prophecy-companion-server"]

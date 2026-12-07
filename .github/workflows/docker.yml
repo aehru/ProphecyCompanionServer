@@ -22,7 +22,7 @@ permissions:
   packages: write
 
 jobs:
-  # Gate: the image is only built once ruff/mypy/pytest are green.
+  # Gate: the image is only built once fmt/clippy/tests are green.
   test:
     uses: ./.github/workflows/tests.yml
 
@@ -63,7 +63,7 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          # Layer cache in the Actions cache: the uv sync layer is the slow one
-          # and only changes when uv.lock does.
+          # Layer cache in the Actions cache: the cargo build layer is the slow
+          # one and only changes with the sources or Cargo.lock.
           cache-from: type=gha
           cache-to: type=gha,mode=max

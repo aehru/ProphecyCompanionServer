@@ -22,7 +22,6 @@ COPY --from=build /src/target/release/prophecy-companion-server /usr/local/bin/p
 COPY --from=build --chown=1000:1000 /empty-data /data
 ENV PCS_DATABASE_URL=/data/prophecy.db
 USER 1000:1000
-VOLUME /data
 EXPOSE 8000
 
 # No curl in a distroless image: the binary probes /healthz itself.

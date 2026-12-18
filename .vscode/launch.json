@@ -1,37 +1,42 @@
 {
+  // Needs the CodeLLDB extension (vadimcn.vscode-lldb). Each config builds
+  // through cargo first, so F5 always debugs the current code.
+  // For ONE test, use rust-analyzer's "Debug" link above any #[tokio::test].
   "version": "0.2.0",
   "configurations": [
     {
-      // Mirrors the Docker CMD: migrate first (preLaunchTask), then serve.
-      "name": "Server (uvicorn --reload)",
-      "type": "debugpy",
+      // Migrations run on startup, against ./data/prophecy.db.
+      "name": "Server",
+      "type": "lldb",
       "request": "launch",
-      "module": "uvicorn",
-      "args": ["app.main:app", "--reload", "--host", "0.0.0.0", "--port", "8000"],
+      "cargo": {
+        "args": ["build", "--bin=prophecy-companion-server"],
+        "filter": { "kind": "bin" }
+      },
       "cwd": "${workspaceFolder}",
-      "console": "integratedTerminal",
-      "preLaunchTask": "alembic: upgrade head",
-      "justMyCode": false
+      "env": { "PCS_LOG_LEVEL": "DEBUG" }
     },
     {
-      "name": "Pytest: all tests",
-      "type": "debugpy",
+      // Open tests/ws.rs, tests/campaigns.rs or tests/db.rs, then F5.
+      "name": "Tests: current file",
+      "type": "lldb",
       "request": "launch",
-      "module": "pytest",
-      "args": ["-q"],
-      "cwd": "${workspaceFolder}",
-      "console": "integratedTerminal",
-      "justMyCode": false
+      "cargo": {
+        "args": ["test", "--no-run", "--test=${fileBasenameNoExtension}"],
+        "filter": { "kind": "test" }
+      },
+      "cwd": "${workspaceFolder}"
     },
     {
-      "name": "Pytest: current file",
-      "type": "debugpy",
+      // The #[cfg(test)] unit tests inside src/.
+      "name": "Tests: unit (src)",
+      "type": "lldb",
       "request": "launch",
-      "module": "pytest",
-      "args": ["-q", "${file}"],
-      "cwd": "${workspaceFolder}",
-      "console": "integratedTerminal",
-      "justMyCode": false
+      "cargo": {
+        "args": ["test", "--no-run", "--lib"],
+        "filter": { "kind": "lib" }
+      },
+      "cwd": "${workspaceFolder}"
     }
   ]
 }

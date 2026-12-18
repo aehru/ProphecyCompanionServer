@@ -1,28 +1,9 @@
 {
-  // The interpreter is auto-discovered from the uv-created `.venv/` at the
-  // workspace root — no hardcoded (OS-specific) path needed.
-  "python.testing.pytestEnabled": true,
-  "python.testing.unittestEnabled": false,
-  "python.testing.pytestArgs": ["tests"],
-  // mypy reads its config from pyproject.toml; report across the project, not
-  // just the open file.
-  "mypy-type-checker.preferDaemon": true,
-  "mypy-type-checker.reportingScope": "workspace",
-  "[python]": {
-    "editor.defaultFormatter": "charliermarsh.ruff",
-    "editor.formatOnSave": true,
-    "editor.codeActionsOnSave": {
-      "source.organizeImports.ruff": "explicit"
-    }
+  // Same gate as CI: clippy diagnostics in the editor, rustfmt on save.
+  "rust-analyzer.check.command": "clippy",
+  "[rust]": {
+    "editor.defaultFormatter": "rust-lang.rust-analyzer",
+    "editor.formatOnSave": true
   },
-  "files.exclude": {
-    "**/__pycache__": true,
-    "**/.pytest_cache": true,
-    "**/.ruff_cache": true
-  },
-  "search.exclude": {
-    "**/.venv": true,
-    "**/data": true,
-    "**/uv.lock": true
-  }
+  "search.exclude": { "**/target": true, "**/data": true }
 }

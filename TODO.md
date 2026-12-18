@@ -6,11 +6,8 @@ these remain, roughly ordered by value.
 
 ## Correctness
 
-- [ ] **`share` against a deleted campaign raises unhandled `IntegrityError`.**
-  GM deletes the campaign over REST while a player is connected; the player's
-  next `share` hits the FK and the exception kills the socket with a stack trace
-  instead of an error frame. Catch in `_handle_share` → send `no_campaign` and
-  close. Same for `unshare` (delete is a no-op there, but verify).
+- [x] **`share` against a deleted campaign** now sends `no_campaign` and closes
+  (fixed in the Rust port; `unshare` there is a harmless no-op).
 
 ## Security / abuse
 
@@ -19,8 +16,8 @@ these remain, roughly ordered by value.
   existence oracle for join codes. Reuse `SlidingWindowLimiter` keyed on IP.
 - [ ] **Forwarded headers.** Rate limiting keys on the socket peer IP — behind a
   reverse proxy that's the proxy. Honour `X-Forwarded-For` **only** when a
-  trusted-proxy flag is set (uvicorn `--proxy-headers` + `PCS_TRUSTED_PROXY`).
-- [ ] **Limiter is single-process.** Fine for one uvicorn worker + SQLite; a
+  trusted-proxy flag is set (`PCS_TRUSTED_PROXY`).
+- [ ] **Limiter is single-process.** Fine for one process + SQLite; a
   multi-worker/multi-instance deploy needs a shared store (redis) or a
   proxy-level limiter instead.
 - [ ] **Idle-campaign retention.** Hosted instance accumulates dead campaigns
@@ -35,11 +32,6 @@ these remain, roughly ordered by value.
 
 ## Code quality (minor)
 
-- [ ] `_handle_share`/`_handle_unshare` duplicate the validate→ownership
-  preamble — factor a small helper once a third message type appears.
-- [ ] `tests/test_ws.py` repeats the GM+player connection dance — a fixture or
-  helper would halve the file.
-- [ ] `_receive` does `len(raw.encode())` (full copy) just to measure — cheap
-  pre-check `len(raw) > max` first, encode only near the boundary.
-- [ ] `Projection.updated_at` has `default`/`onupdate` that no write path uses
-  (all writes supply it explicitly) — drop or keep deliberately.
+- [ ] Default DB path is relative to the working directory: fine from a
+  terminal, surprising if the binary is ever launched from a shortcut. Consider
+  a per-user data dir as the default.

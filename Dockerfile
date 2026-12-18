@@ -14,7 +14,9 @@ RUN cargo build --release --locked \
 FROM gcr.io/distroless/cc-debian12
 COPY --from=build /src/target/release/prophecy-companion-server /usr/local/bin/prophecy-companion-server
 
-# SQLite lives on a mounted volume so data survives container replacement.
+# SQLite lives on a volume mounted at /data (compose `pcs-data`, a Railway
+# Volume...) so data survives container replacement. No VOLUME instruction:
+# some hosts (Railway) reject it, and compose mounts the volume anyway.
 # UID 1000 is the user the old Python image ran as: existing `pcs-data`
 # volumes are owned by it, so an upgrade can still write to them.
 COPY --from=build --chown=1000:1000 /empty-data /data
